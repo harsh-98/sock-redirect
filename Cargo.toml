@@ -1,0 +1,3 @@
+[workspace]
+members = ["sock-redirect", "sock-redirect-common", "xtask"]
+resolver = "2"
