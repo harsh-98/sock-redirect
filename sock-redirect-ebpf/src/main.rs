@@ -2,26 +2,17 @@
 #![no_main]
 
 use aya_ebpf::{
-    bindings::BPF_ANY,
+    bindings::{
+        BPF_ANY, BPF_F_INGRESS, BPF_SOCK_OPS_ACTIVE_ESTABLISHED_CB,
+        BPF_SOCK_OPS_PASSIVE_ESTABLISHED_CB,
+    },
     macros::{map, sk_msg, sock_ops},
     maps::SockHash,
     programs::{SkMsgContext, SockOpsContext},
 };
 use aya_log_ebpf::info;
 
-// ── Constants ────────────────────────────────────────────────────────────────
-
-/// Deliver the redirected message into the peer socket's *receive* queue.
-const BPF_F_INGRESS: u64 = 1;
-
-/// Socket verdict — let the packet / message continue.
 const SK_PASS: u32 = 1;
-
-/// An active (client-side) TCP connection has been established via connect().
-const BPF_SOCK_OPS_ACTIVE_ESTABLISHED_CB: u32 = 4;
-
-/// A passive (server-side) TCP connection has been accepted via accept().
-const BPF_SOCK_OPS_PASSIVE_ESTABLISHED_CB: u32 = 5;
 
 // ── SockHash Map ─────────────────────────────────────────────────────────────
 //
@@ -35,7 +26,7 @@ const BPF_SOCK_OPS_PASSIVE_ESTABLISHED_CB: u32 = 5;
 // entry becomes stale; lookups for it will simply fail.
 
 #[map]
-static SOCK_MAP: SockHash<u32> = SockHash::with_max_entries(65535, 0);
+static SOCK_MAP: SockHash<u32> = SockHash::with_max_entries(2, 0);
 
 // ═════════════════════════════════════════════════════════════════════════════
 // Program 1  —  sockops
@@ -78,15 +69,16 @@ fn try_sock_ops(ctx: &SockOpsContext) -> Result<u32, i64> {
             // remote_port is stored in **network byte order** in bpf_sock_ops,
             // while local_port is always in host byte order.
             // Convert so both sides of the cross-map use the same representation.
-            let remote_port = u32::from_be(unsafe { (*ctx.ops).remote_port });
+            let mut remote_port = ctx.remote_ip4();
 
-            info!(ctx, "sockops: established, adding remote_port={} to map", remote_port);
+            info!(
+                ctx,
+                "sockops: established, adding remote_port={} to map", remote_port
+            );
 
             // Insert (or update) the socket into the hash map.
             // BPF_ANY = create a new entry or overwrite an existing one.
-            SOCK_MAP
-                .update(&remote_port, ctx.ops, BPF_ANY as u64)
-                .map_err(|e| e)?;
+            SOCK_MAP.update(&mut remote_port, unsafe { &mut *ctx.ops }, BPF_ANY as u64)?;
         }
         _ => {}
     }
@@ -120,14 +112,12 @@ fn try_sk_msg(ctx: &SkMsgContext) -> Result<u32, i64> {
     // Cross-mapping example:
     //   Client sends → local_port = 54321 → sock_map[54321] → server_socket  ✓
     //   Server sends → local_port = 8080  → sock_map[8080]  → client_socket  ✓
-    let local_port = unsafe { (*ctx.msg).local_port };
+    let mut local_port = unsafe { (*ctx.msg).local_port };
 
     info!(ctx, "sk_msg: redirecting from local_port={}", local_port);
 
     // BPF_F_INGRESS = deliver into the target socket's receive queue.
-    SOCK_MAP
-        .redirect_msg(ctx, &local_port, BPF_F_INGRESS)
-        .map_err(|e| e)?;
+    SOCK_MAP.redirect_msg(ctx, &mut local_port, BPF_F_INGRESS as u64);
 
     Ok(SK_PASS)
 }
@@ -136,5 +126,5 @@ fn try_sk_msg(ctx: &SkMsgContext) -> Result<u32, i64> {
 
 #[panic_handler]
 fn panic(_info: &core::panic::PanicInfo) -> ! {
-    unsafe { core::hint::unreachable_unchecked() }
+    loop {}
 }

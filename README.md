@@ -22,7 +22,6 @@ sock-redirect/
 │   └── src/main.rs        #   sockops + sk_msg implementations
 ├── sock-redirect/          # Userspace loader
 │   └── src/main.rs        #   Loads BPF, creates cgroup, attaches programs
-├── sock-redirect-common/  # Shared types (eBPF ↔ userspace)
 ├── xtask/                 # Build helper (cargo xtask build-ebpf)
 └── articles/
     ├── 01-ebpf-sockops-guide.md      # How the code works

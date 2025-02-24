@@ -30,16 +30,9 @@ async fn main() -> anyhow::Result<()> {
     // The ELF binary is produced by `cargo xtask build-ebpf [--release]`.
     // include_bytes_aligned! embeds it directly into the userspace binary.
 
-    #[cfg(debug_assertions)]
     let mut ebpf = Ebpf::load(aya::include_bytes_aligned!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../target/bpfel-unknown-none/debug/sock-redirect-ebpf"
-    )))?;
-
-    #[cfg(not(debug_assertions))]
-    let mut ebpf = Ebpf::load(aya::include_bytes_aligned!(concat!(
-        env!("CARGO_MANIFEST_DIR"),
-        "/../target/bpfel-unknown-none/release/sock-redirect-ebpf"
+        "../target/debug/sock-redirect-ebpf"
     )))?;
 
     // Forward eBPF log messages (info!, warn!, …) to the userspace logger.
@@ -59,8 +52,7 @@ async fn main() -> anyhow::Result<()> {
 
     let cgroup_path = Path::new(&opt.cgroup_path);
     if !cgroup_path.exists() {
-        fs::create_dir_all(cgroup_path)
-            .context("Failed to create cgroup directory")?;
+        fs::create_dir_all(cgroup_path).context("Failed to create cgroup directory")?;
         info!("Created cgroup at {}", opt.cgroup_path);
     }
 
@@ -82,8 +74,7 @@ async fn main() -> anyhow::Result<()> {
         .try_into()?;
     sockops.load()?;
 
-    let cgroup_file = fs::File::open(cgroup_path)
-        .context("Failed to open cgroup directory")?;
+    let cgroup_file = fs::File::open(cgroup_path).context("Failed to open cgroup directory")?;
     sockops
         .attach(cgroup_file, CgroupAttachMode::Single)
         .context("Failed to attach sockops program to cgroup")?;

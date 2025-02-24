@@ -1,2 +1,5 @@
-[alias]
-xtask = "run --package xtask --"
+[target."cfg(all())"]
+runner = "sudo -E"
+
+[unstable]
+build-std = ["core", "alloc", "panic_abort"]
