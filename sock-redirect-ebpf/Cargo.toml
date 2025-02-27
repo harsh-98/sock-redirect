@@ -5,6 +5,7 @@ edition = "2021"
 
 [[bin]]
 name = "sock-redirect-ebpf"
+panic = "abort"
 path = "src/main.rs"
 test = false
 bench = false
@@ -12,8 +13,7 @@ bench = false
 [dependencies]
 aya-ebpf = "0.1"
 aya-log-ebpf = "0.1"
-
-
+sock-redirect-common = {path ="../sock-redirect-common"}
 
 [profile.dev]
 opt-level = 2
