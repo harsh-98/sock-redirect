@@ -13,7 +13,6 @@ bench = false
 [dependencies]
 aya-ebpf = "0.1"
 aya-log-ebpf = "0.1"
-sock-redirect-common = {path ="../sock-redirect-common"}
 
 [profile.dev]
 opt-level = 2

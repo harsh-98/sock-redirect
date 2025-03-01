@@ -69,7 +69,7 @@ fn try_sock_ops(ctx: &SockOpsContext) -> Result<u32, i64> {
             // remote_port is stored in **network byte order** in bpf_sock_ops,
             // while local_port is always in host byte order.
             // Convert so both sides of the cross-map use the same representation.
-            let mut remote_port = ctx.remote_ip4();
+            let mut remote_port = ctx.remote_port();
 
             info!(
                 ctx,

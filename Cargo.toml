@@ -1,3 +1,4 @@
 [workspace]
-members = ["sock-redirect", "sock-redirect-ebpf"]
+members = ["sock-redirect",  "sock-redirect-ebpf"]
+default-members = ["sock-redirect"]
 resolver = "2"

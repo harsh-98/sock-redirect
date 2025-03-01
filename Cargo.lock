@@ -686,16 +686,11 @@ dependencies = [
 ]
 
 [[package]]
-name = "sock-redirect-common"
-version = "0.1.0"
-
-[[package]]
 name = "sock-redirect-ebpf"
 version = "0.1.0"
 dependencies = [
  "aya-ebpf",
  "aya-log-ebpf",
- "sock-redirect-common",
 ]
 
 [[package]]
