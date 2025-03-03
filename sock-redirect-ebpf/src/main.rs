@@ -69,7 +69,7 @@ fn try_sock_ops(ctx: &SockOpsContext) -> Result<u32, i64> {
             // remote_port is stored in **network byte order** in bpf_sock_ops,
             // while local_port is always in host byte order.
             // Convert so both sides of the cross-map use the same representation.
-            let mut remote_port = ctx.remote_port();
+            let mut remote_port = u32::from_be(ctx.remote_port());
 
             info!(
                 ctx,
@@ -117,8 +117,8 @@ fn try_sk_msg(ctx: &SkMsgContext) -> Result<u32, i64> {
     info!(ctx, "sk_msg: redirecting from local_port={}", local_port);
 
     // BPF_F_INGRESS = deliver into the target socket's receive queue.
-    SOCK_MAP.redirect_msg(ctx, &mut local_port, BPF_F_INGRESS as u64);
-
+    let i = SOCK_MAP.redirect_msg(ctx, &mut local_port, BPF_F_INGRESS as u64);
+    info!(ctx, "{}", i);
     Ok(SK_PASS)
 }
 

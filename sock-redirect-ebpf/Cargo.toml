@@ -5,7 +5,6 @@ edition = "2021"
 
 [[bin]]
 name = "sock-redirect-ebpf"
-panic = "abort"
 path = "src/main.rs"
 test = false
 bench = false

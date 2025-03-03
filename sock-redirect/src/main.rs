@@ -8,7 +8,6 @@ use aya::Ebpf;
 use aya_log::EbpfLogger;
 use clap::Parser;
 use log::{info, warn};
-use tokio::io::unix::AsyncFd;
 use tokio::signal;
 #[derive(Debug, Parser)]
 struct Opt {
@@ -32,25 +31,13 @@ async fn main() -> anyhow::Result<()> {
 
     let mut ebpf = Ebpf::load(aya::include_bytes_aligned!(concat!(
         env!("CARGO_MANIFEST_DIR"),
-        "/../target/bpfel-unknown-none/debug/sock-redirect-ebpf"
+        "/../target/bpfel-unknown-none/release/sock-redirect-ebpf"
     )))?;
 
     // Forward eBPF log messages (info!, warn!, …) to the userspace logger.
-    match EbpfLogger::init(&mut ebpf) {
-        Err(e) => {
-            // This can happen if you remove all log statements from your eBPF program.
-            warn!("failed to initialize eBPF logger: {e}");
-        }
-        Ok(logger) => {
-            let mut logger = AsyncFd::with_interest(logger, tokio::io::Interest::READABLE)?;
-            tokio::task::spawn(async move {
-                loop {
-                    let mut guard = logger.readable_mut().await.unwrap();
-                    guard.get_inner_mut().flush();
-                    guard.clear_ready();
-                }
-            });
-        }
+    if let Err(e) = EbpfLogger::init(&mut ebpf) {
+        // This can happen if you remove all log statements from your eBPF program.
+        warn!("failed to initialize eBPF logger: {e}");
     }
 
     let cgroup_path = Path::new(&opt.cgroup_path);
